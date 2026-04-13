@@ -1,0 +1,14 @@
+{
+  "name": "@commitrail/contracts",
+  "private": true,
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "test:gas": "forge test --gas-report",
+    "test:parity": "forge test --profile parity --match-test test_poseidon -vvv",
+    "clean": "forge clean"
+  },
+  "devDependencies": {
+    "circomlibjs": "^0.1.7"
+  }
+}
