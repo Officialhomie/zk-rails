@@ -1,0 +1,14 @@
+#root {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.cr-shell {
+  text-align: left;
+}
+
+.cr-lede {
+  color: #444;
+  line-height: 1.5;
+}
