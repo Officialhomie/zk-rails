@@ -1,0 +1,29 @@
+node_modules
+dist
+build
+.next
+.turbo
+.env
+.env.local
+*.log
+coverage
+
+# Foundry build artifacts
+out
+cache
+broadcast
+packages/contracts/out/
+packages/contracts/cache/
+packages/contracts/broadcast/
+
+# Foundry submodule — tracked as regular directory
+packages/contracts/lib/forge-std/.git
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Noir compile artifacts
+packages/circuits/**/target/
+
+# Misc
+.DS_Store
