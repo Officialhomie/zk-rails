@@ -1,0 +1,8 @@
+{
+  "name": "@commitrail/circuits",
+  "private": true,
+  "scripts": {
+    "test": "bash ./scripts/test.sh",
+    "compile": "bash ./scripts/compile.sh"
+  }
+}
