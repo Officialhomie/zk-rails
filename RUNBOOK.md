@@ -1,4 +1,4 @@
-# cNGN Rails — Operations Runbook
+# Invipay — Operations Runbook
 
 ## Deploy from scratch
 
@@ -25,7 +25,7 @@ make deploy-sepolia
 #    and update RAILS_ADDRESS in apps/api/.env and packages/indexer/.env
 
 # 5. Compile circuits and generate Barretenberg verifiers (Phase 1 gate)
-cd packages/circuits/commitrail_circuits && nargo compile && nargo codegen-verifier
+cd packages/circuits/invipay_circuits && nargo compile && nargo codegen-verifier
 cd packages/circuits/credit_batch        && nargo compile && nargo codegen-verifier
 # Copy the generated Verifier.sol files to packages/contracts/src/verifiers/
 # Then call PaymentEscrow.setReceiptVerifier(addr) and setCreditVerifier(addr)
@@ -52,7 +52,7 @@ cast send $RAILS_ADDRESS \
 curl http://localhost:3001/path/0 > /tmp/merkle_path.json
 
 # 4. Create the Prover.toml (fill in your private inputs + the fetched path)
-cat > packages/circuits/commitrail_circuits/Prover.toml << 'EOF'
+cat > packages/circuits/invipay_circuits/Prover.toml << 'EOF'
 sender_id    = "0x..."
 recipient_id = "0x..."
 amount       = "840000"
@@ -70,7 +70,7 @@ ts_max          = "1746000000"
 EOF
 
 # 5. Prove
-cd packages/circuits/commitrail_circuits && nargo prove
+cd packages/circuits/invipay_circuits && nargo prove
 
 # 6. Settle on-chain
 cast send $RAILS_ADDRESS \
@@ -162,7 +162,7 @@ Usually caused by a hash function mismatch (e.g., after a Nargo version bump).
 
 **Fix:**
 1. Run the Poseidon parity test: `make test-parity`
-2. If it fails, find the divergence in `packages/circuits/commitrail_circuits/src/main.nr`
+2. If it fails, find the divergence in `packages/circuits/invipay_circuits/src/main.nr`
    vs `packages/contracts/scripts/poseidon5.js`.
 3. Pin Nargo to `1.0.0-beta.2` in both `Nargo.toml` files.
 4. Rebuild the indexer's Merkle tree from scratch by resetting `last_block = 0` in Postgres
@@ -176,3 +176,43 @@ Usually caused by a hash function mismatch (e.g., after a Nargo version bump).
 **Fix:** The prover must re-fetch the current Merkle path from the indexer and re-prove
 against a recent root. The ring buffer keeps the last 30 roots; provers should always use
 the most recent root available at proof generation time.
+
+---
+
+## Phase 2 — Paycrest, payments, and receipts
+
+### Environment (Phase 2)
+
+| Variable | Purpose |
+|----------|---------|
+| `PAYCREST_API_KEY` | Paycrest `API-Key` header (omit to use stub offramp in dev) |
+| `PAYCREST_WEBHOOK_SECRET` | HMAC key for `X-Paycrest-Signature` on webhooks |
+| `HMAC_SECRET` | Signs payer instructions (`/payments/initiate` returns `hmac`) |
+| `RAILS_ADDRESS` | `InvipayCommitments` contract (calldata `to` for `recordPayment`) |
+| `OFFRAMP_ROUTER_ADDRESS` | Optional; defaults to `RAILS_ADDRESS` for `offrampTarget` in calldata |
+| `CNGN_ADDRESS` | Token for `decimals()` health check and chain config (required on testnets) |
+| `INTERNAL_OFFRAMP_SECRET` | Shared secret for `POST /internal/trigger-offramp` |
+| `OFFRAMP_CALLBACK_URL` | Indexer POST target after `ONCHAIN_CONFIRMED` (e.g. `http://localhost:8787/internal/trigger-offramp`) |
+| `API_PUBLIC_URL` | Public base URL for receipt links and PDFs |
+
+### Paycrest unavailable
+
+New on-chain payments still settle into escrow; the API/offramp path may fail at quote or order creation. **Manual path:** inspect `payments` in Postgres, use Paycrest dashboard or support with the stored `offramp_id` / `reference` (correlation id), and update row state only after confirming funds with ops.
+
+### Stuck payments (`ONCHAIN_PENDING` / `OFFRAMP_PENDING` > 10 minutes)
+
+The API cron moves rows into `dead_letter_payments` and logs `stuck_payment_alert`.
+
+```sql
+SELECT * FROM payments WHERE state IN ('ONCHAIN_PENDING','OFFRAMP_PENDING') ORDER BY updated_at;
+SELECT * FROM dead_letter_payments ORDER BY created_at DESC;
+```
+
+**Manual state fix (break glass):** after verifying on-chain or Paycrest status, update `payments.state` and append a row to `payment_transitions` with a clear `reason`. Prefer fixing root cause (indexer callback URL, oracle gas, Paycrest outage) before editing state.
+
+### Base mainnet deploy
+
+1. Deploy production **Barretenberg** verifiers; never point mainnet at `DevelopmentVerifier`.
+2. Set `RECEIPT_VERIFIER_ADDRESS`, `CREDIT_VERIFIER_ADDRESS`, `ORACLE_ADDRESS`, `PRIVATE_KEY`.
+3. Run `make deploy-mainnet` (uses `packages/contracts/script/DeployMainnet.s.sol`). The script reverts if the receipt or credit verifier bytecode matches `DevelopmentVerifier`.
+4. Record addresses in `deployments/base-mainnet.json` and rotate `InvipayCommitments` owner via `Ownable2Step` (`acceptOwnership`) if the deployer account is not the long-term admin.
