@@ -29,7 +29,7 @@ global BATCH_SIZE: u32 = 50;
 global TREE_DEPTH: u32 = 20;
 
 // ---------------------------------------------------------------------------
-// Poseidon Merkle root — must mirror commitrail_circuits/main.nr
+// Poseidon Merkle root — must mirror invipay_circuits/main.nr
 // ---------------------------------------------------------------------------
 
 fn poseidon_merkle_root(leaf: Field, index: Field, path: [Field; 20]) -> Field {
