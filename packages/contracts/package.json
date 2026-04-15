@@ -1,5 +1,5 @@
 {
-  "name": "@commitrail/contracts",
+  "name": "@invipay/contracts",
   "private": true,
   "scripts": {
     "build": "forge build",
@@ -9,6 +9,7 @@
     "clean": "forge clean"
   },
   "devDependencies": {
+    "@openzeppelin/contracts": "^5.0.2",
     "circomlibjs": "^0.1.7"
   }
 }
