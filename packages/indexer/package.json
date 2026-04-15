@@ -1,5 +1,5 @@
 {
-  "name": "@commitrail/indexer",
+  "name": "@invipay/indexer",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -18,7 +18,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@commitrail/shared": "workspace:*",
+    "@invipay/shared": "workspace:*",
     "circomlibjs": "^0.1.7",
     "libsodium-wrappers": "^0.7.13",
     "pg": "^8.13.0",
