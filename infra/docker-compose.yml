@@ -2,13 +2,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: commitrail
-      POSTGRES_PASSWORD: commitrail
-      POSTGRES_DB: commitrail
+      POSTGRES_USER: invipay
+      POSTGRES_PASSWORD: invipay
+      POSTGRES_DB: invipay
     ports:
       - "5432:5432"
     volumes:
-      - commitrail_pg:/var/lib/postgresql/data
+      - invipay_pg:/var/lib/postgresql/data
 
 volumes:
-  commitrail_pg:
+  invipay_pg:
