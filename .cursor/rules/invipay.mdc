@@ -1,0 +1,9 @@
+---
+description: Invipay monorepo — trust-first payments, optional zk, Base default
+globs: **/*
+---
+
+- Prefer **clear settlement UX** over exposing chain details in user-facing copy.
+- **Never** log secrets, mnemonics, or raw KYC payloads.
+- Onchain changes go through `packages/contracts` with Foundry tests.
+- Circuit changes go through `packages/circuits` with `nargo test`.
