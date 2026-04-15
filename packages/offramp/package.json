@@ -1,5 +1,5 @@
 {
-  "name": "@commitrail/offramp",
+  "name": "@invipay/offramp",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@commitrail/shared": "workspace:*"
+    "@invipay/shared": "workspace:*",
+    "viem": "^2.21.54"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
