@@ -1,5 +1,5 @@
 {
-  "name": "@commitrail/wa-bot",
+  "name": "@invipay/wa-bot",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@commitrail/shared": "workspace:*"
+    "@invipay/shared": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.19.2",
