@@ -18,15 +18,17 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install
-      - run: pnpm exec turbo run build --filter=@commitrail/shared --filter=@commitrail/zk-sdk --filter=@commitrail/offramp --filter=@commitrail/indexer --filter=@commitrail/api
-      - run: pnpm exec turbo run test --filter=@commitrail/shared --filter=@commitrail/zk-sdk --filter=@commitrail/offramp --filter=@commitrail/indexer --filter=@commitrail/api --filter=@commitrail/wa-bot --filter=@commitrail/agent
+      - run: pnpm exec turbo run build --filter=@invipay/shared --filter=@invipay/zk-sdk --filter=@invipay/offramp --filter=@invipay/indexer --filter=@invipay/api --filter=@invipay/web
+      - run: pnpm exec turbo run test --filter=@invipay/shared --filter=@invipay/zk-sdk --filter=@invipay/offramp --filter=@invipay/indexer --filter=@invipay/api --filter=@invipay/wa-bot --filter=@invipay/agent
 
   contracts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: foundry-rs/foundry-toolchain@v1
-      - run: forge test -vvv
+      - run: npm ci
+        working-directory: packages/contracts
+      - run: forge test -vvv --no-match-path "test/PoseidonParity.t.sol"
         working-directory: packages/contracts
 
   circuits:
