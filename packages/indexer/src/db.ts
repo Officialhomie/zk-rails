@@ -56,6 +56,45 @@ CREATE TABLE IF NOT EXISTS indexer_state (
 INSERT INTO indexer_state (id, last_block)
   VALUES (1, 0)
   ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS payments (
+  id                 SERIAL PRIMARY KEY,
+  correlation_id     UUID UNIQUE NOT NULL,
+  payer_wallet       CHAR(42) NOT NULL,
+  recipient_bank     JSONB NOT NULL,
+  amount_minor       NUMERIC NOT NULL,
+  memo               TEXT,
+  state              VARCHAR(20) NOT NULL DEFAULT 'QUOTED',
+  commitment         CHAR(66),
+  leaf_index         BIGINT,
+  offramp_id         VARCHAR(128),
+  offramp_provider   VARCHAR(32),
+  receive_address    CHAR(42),
+  failure_reason     TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_payments_commitment ON payments(commitment);
+CREATE INDEX IF NOT EXISTS idx_payments_state ON payments(state);
+
+CREATE TABLE IF NOT EXISTS payment_transitions (
+  id               SERIAL PRIMARY KEY,
+  correlation_id UUID NOT NULL,
+  from_state       VARCHAR(20) NOT NULL,
+  to_state         VARCHAR(20) NOT NULL,
+  reason           TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT fk_payment_transitions_payment
+    FOREIGN KEY (correlation_id) REFERENCES payments(correlation_id)
+);
+
+CREATE TABLE IF NOT EXISTS dead_letter_payments (
+  id               SERIAL PRIMARY KEY,
+  correlation_id   UUID NOT NULL,
+  previous_state   VARCHAR(20) NOT NULL,
+  reason           TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 export class IndexerDb {
@@ -67,6 +106,9 @@ export class IndexerDb {
 
   async migrate(): Promise<void> {
     await this.pool.query(SCHEMA);
+    await this.pool.query(
+      `ALTER TABLE payments ADD COLUMN IF NOT EXISTS offramp_callback_sent BOOLEAN NOT NULL DEFAULT false`
+    );
   }
 
   async getLastBlock(): Promise<bigint> {
@@ -134,5 +176,73 @@ export class IndexerDb {
 
   async close(): Promise<void> {
     await this.pool.end();
+  }
+
+  async findPaymentByCommitment(
+    commitment: string
+  ): Promise<{ correlation_id: string; state: string; offramp_callback_sent: boolean } | null> {
+    const c = commitment.toLowerCase();
+    const res = await this.pool.query(
+      `SELECT correlation_id, state, COALESCE(offramp_callback_sent, false) AS offramp_callback_sent
+       FROM payments WHERE lower(commitment) = $1`,
+      [c]
+    );
+    const r = res.rows[0];
+    return r
+      ? {
+          correlation_id: String(r.correlation_id),
+          state: String(r.state),
+          offramp_callback_sent: Boolean(r.offramp_callback_sent)
+        }
+      : null;
+  }
+
+  async setOfframpCallbackSent(correlationId: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE payments SET offramp_callback_sent = true, updated_at = now() WHERE correlation_id = $1::uuid`,
+      [correlationId]
+    );
+  }
+
+  async transitionPaymentState(
+    correlationId: string,
+    fromState: string,
+    toState: string,
+    leafIndex: number | null,
+    reason: string
+  ): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
+      const cur = await client.query(
+        `SELECT state FROM payments WHERE correlation_id = $1::uuid FOR UPDATE`,
+        [correlationId]
+      );
+      const row = cur.rows[0];
+      if (!row || String(row.state) !== fromState) {
+        await client.query("ROLLBACK");
+        return false;
+      }
+      await client.query(
+        `UPDATE payments
+         SET state = $1,
+             leaf_index = COALESCE($2::bigint, leaf_index),
+             updated_at = now()
+         WHERE correlation_id = $3::uuid`,
+        [toState, leafIndex != null ? leafIndex.toString() : null, correlationId]
+      );
+      await client.query(
+        `INSERT INTO payment_transitions (correlation_id, from_state, to_state, reason)
+         VALUES ($1::uuid, $2, $3, $4)`,
+        [correlationId, fromState, toState, reason]
+      );
+      await client.query("COMMIT");
+      return true;
+    } catch {
+      await client.query("ROLLBACK");
+      return false;
+    } finally {
+      client.release();
+    }
   }
 }
