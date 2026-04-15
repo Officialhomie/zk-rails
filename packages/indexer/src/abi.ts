@@ -1,3 +1,14 @@
+/** Minimal ABI for InvipayCommitments (indexer oracle). */
+export const railsAbi = [
+  {
+    type: "function",
+    name: "submitRoot",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "root", type: "bytes32" }],
+    outputs: []
+  }
+] as const;
+
 /** Minimal ABI for CommitmentRegistry (append-only log). */
 export const commitmentRegistryAbi = [
   {
