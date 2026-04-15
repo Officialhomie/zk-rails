@@ -1,4 +1,4 @@
-# Commitrail
+# Invipay
 
 Private settlement and verifiable trust for African SMEs: **cNGN in, Naira out, proofs in the middle.** This monorepo combines Web2 merchant surfaces (API, PWA, WhatsApp), onchain commitment rails, Noir circuits, and (later) a bounded agent.
 
@@ -20,7 +20,7 @@ Private settlement and verifiable trust for African SMEs: **cNGN in, Naira out, 
 - `apps/wa-bot` — WhatsApp adapter
 - `apps/agent` — reconciliation / attestations (bounded keys; Phase 5+)
 - `packages/contracts` — Foundry
-- `packages/circuits` — Noir (`commitrail_circuits`, `credit_batch`)
+- `packages/circuits` — Noir (`invipay_circuits`, `credit_batch`)
 - `packages/zk-sdk` — TypeScript helpers for witnesses and (later) proving
 - `packages/indexer` — chain → DB sync
 - `packages/shared` — shared types and env schema
@@ -52,7 +52,7 @@ pnpm test
 
 ```bash
 export PATH="$HOME/.nargo/bin:$PATH"
-cd packages/circuits/commitrail_circuits && nargo test
+cd packages/circuits/invipay_circuits && nargo test
 cd ../credit_batch && nargo test
 ```
 
