@@ -27,9 +27,11 @@ export type MerklePath = {
 
 const TREE_DEPTH = 20;
 
+type PoseidonBuilt = Awaited<ReturnType<typeof buildPoseidon>>;
+
 export class PoseidonMerkleTree {
-  private poseidon!: Awaited<ReturnType<typeof buildPoseidon>>;
-  private F!:        ReturnType<typeof buildPoseidon> extends Promise<infer T> ? T["F"] : never;
+  private poseidon!: PoseidonBuilt;
+  private F!: PoseidonBuilt["F"];
   private zeros:     bigint[] = [];   // zeros[i] = hash of the empty subtree at level i
   private layers:    bigint[][] = []; // layers[0] = leaves, layers[DEPTH] = [root]
   private nextIndex: bigint = 0n;
