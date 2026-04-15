@@ -21,7 +21,7 @@ import {Test} from "forge-std/Test.sol";
 ///   (circomlibjs must be importable from scripts/poseidon5.js)
 ///
 /// How KNOWN_HASH was derived:
-///   Run `cd packages/circuits/commitrail_circuits && nargo test --show-output`
+///   Run `cd packages/circuits/invipay_circuits && nargo test --show-output`
 ///   The test test_poseidon_known_vector prints the commitment hash for the inputs below.
 ///   Copy that value here. It must also match `node scripts/poseidon5.js <inputs>`.
 contract PoseidonParityTest is Test {
@@ -31,7 +31,7 @@ contract PoseidonParityTest is Test {
     //   JS:    poseidon([0x1111n, 0x2222n, 840000n, 1746000000n, 0xdeadbeen]) via circomlibjs
     // -------------------------------------------------------------------------
 
-    // Inputs (same as test_receipt_proof_exact_disclosure in commitrail_circuits/main.nr)
+    // Inputs (same as test_receipt_proof_exact_disclosure in invipay_circuits/main.nr)
     uint256 constant F_SENDER    = 0x1111;
     uint256 constant F_RECIPIENT = 0x2222;
     uint256 constant F_AMOUNT    = 840_000;
@@ -67,7 +67,7 @@ contract PoseidonParityTest is Test {
 
         // -----------------------------------------------------------------------
         // REQUIRED ACTION after setup:
-        //   1. Run: cd packages/circuits/commitrail_circuits && nargo test --show-output
+        //   1. Run: cd packages/circuits/invipay_circuits && nargo test --show-output
         //   2. Copy the printed commitment value into KNOWN_HASH below.
         //   3. Uncomment the assertion.
         //   This makes the test a hard check rather than a smoke test.
