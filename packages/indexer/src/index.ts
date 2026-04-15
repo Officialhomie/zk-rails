@@ -1,10 +1,10 @@
 /**
- * index.ts — CNGNRails indexer.
+ * index.ts — Invipay indexer.
  *
  * What it does:
  *   1. Subscribes to PaymentRecorded events via WebSocket (viem watchEvent).
  *   2. Adds each new commitment leaf to the in-memory Poseidon Merkle tree.
- *   3. Calls CNGNRailsCommitments.submitRoot() on-chain after each new leaf.
+ *   3. Calls InvipayCommitments.submitRoot() on-chain after each new leaf.
  *   4. Persists every event row to Postgres (with replay-safe cursor tracking).
  *   5. Exposes a /path/:leafIndex HTTP endpoint for provers to fetch Merkle paths.
  *   6. Stores encrypted preimage blobs posted by senders.
@@ -12,11 +12,13 @@
  * Environment variables (see .env.example):
  *   RPC_URL_WS              — Base Sepolia WebSocket RPC
  *   RPC_URL_HTTP            — Base Sepolia HTTP RPC for write calls
- *   RAILS_ADDRESS           — CNGNRailsCommitments contract address
+ *   RAILS_ADDRESS           — InvipayCommitments contract address
  *   DATABASE_URL            — Postgres connection string
  *   ORACLE_PRIVATE_KEY      — Private key of the oracle wallet (calls submitRoot)
  *   PREIMAGE_ENCRYPTION_KEY — 32-byte hex key for encrypting preimages
  *   PORT                    — HTTP server port (default: 3001)
+ *   OFFRAMP_CALLBACK_URL    — optional POST target after ONCHAIN_CONFIRMED (e.g. API /internal/trigger-offramp)
+ *   INTERNAL_OFFRAMP_SECRET — shared secret header x-internal-secret for callback
  *
  * Replay correctness:
  *   On restart, the indexer reads `last_block` from Postgres and replays all
@@ -38,6 +40,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 
 import { railsAbi }           from "./abi.js";
 import { IndexerDb }          from "./db.js";
+import { indexerLogger }      from "./logger.js";
 import { PoseidonMerkleTree } from "./merkle.js";
 import { decryptPreimage, encryptPreimage, keyFromHex } from "./preimage.js";
 
@@ -106,7 +109,7 @@ export async function startIndexer(): Promise<void> {
   // -------------------------------------------------------------------------
 
   const lastBlock = await db.getLastBlock();
-  console.log(`[indexer] replaying from block ${lastBlock}`);
+  indexerLogger.info("indexer_replay_start", { fromBlock: lastBlock.toString() });
 
   const historicLogs = await httpClient.getLogs({
     address:   RAILS_ADDRESS,
@@ -119,7 +122,7 @@ export async function startIndexer(): Promise<void> {
     await _handleLog(log as LogEntry, tree, db, oracle, RAILS_ADDRESS, encKey);
   }
 
-  console.log(`[indexer] replayed ${historicLogs.length} historic event(s)`);
+  indexerLogger.info("indexer_replay_done", { count: historicLogs.length });
 
   // -------------------------------------------------------------------------
   // Live WebSocket subscription.
@@ -133,17 +136,17 @@ export async function startIndexer(): Promise<void> {
         await _handleLog(log as LogEntry, tree, db, oracle, RAILS_ADDRESS, encKey);
       }
     },
-    onError: (err) => console.error("[indexer] watchEvent error:", err),
+    onError: (err) => indexerLogger.error("watchEvent_error", { error: String(err) }),
   });
 
-  console.log("[indexer] subscribed to PaymentRecorded events");
+  indexerLogger.info("indexer_subscribed", {});
 
   // -------------------------------------------------------------------------
   // HTTP API.
   // -------------------------------------------------------------------------
 
   const server = createServer((req, res) => _handleRequest(req, res, tree, db, encKey));
-  server.listen(PORT, () => console.log(`[indexer] HTTP API on :${PORT}`));
+  server.listen(PORT, () => indexerLogger.info("indexer_http_listen", { port: PORT }));
 }
 
 // ---------------------------------------------------------------------------
@@ -213,6 +216,45 @@ async function _handleLog(
     block_number:   Number(log.blockNumber ?? 0n),
   });
 
+  let pay = await db.findPaymentByCommitment(commitment);
+  if (pay && pay.state === "ONCHAIN_PENDING") {
+    const ok = await db.transitionPaymentState(
+      pay.correlation_id,
+      "ONCHAIN_PENDING",
+      "ONCHAIN_CONFIRMED",
+      Number(leafIndex),
+      "PaymentRecorded event indexed"
+    );
+    if (ok) {
+      pay = await db.findPaymentByCommitment(commitment);
+    }
+  }
+
+  if (pay && pay.state === "ONCHAIN_CONFIRMED" && !pay.offramp_callback_sent) {
+    const url = process.env.OFFRAMP_CALLBACK_URL;
+    const sec = process.env.INTERNAL_OFFRAMP_SECRET;
+    if (url && sec) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-internal-secret": sec
+          },
+          body: JSON.stringify({ correlationId: pay.correlation_id }),
+          signal: AbortSignal.timeout(30_000)
+        });
+        if (res.ok) {
+          await db.setOfframpCallbackSent(pay.correlation_id);
+        } else {
+          indexerLogger.warn("offramp_callback_failed", { status: res.status });
+        }
+      } catch (e) {
+        indexerLogger.error("offramp_callback_error", { error: String(e) });
+      }
+    }
+  }
+
   // Insert into Merkle tree (commitment is already the Poseidon leaf hash).
   tree.insert(BigInt(commitment));
 
@@ -220,15 +262,17 @@ async function _handleLog(
   const newRoot = tree.root();
   try {
     await oracle.writeContract({
+      chain:        baseSepolia,
+      account:      oracle.account!,
       address:      railsAddress,
       abi:          railsAbi,
       functionName: "submitRoot",
       args:         [newRoot],
     });
     await db.updateMerkleRoot(Number(leafIndex), newRoot);
-    console.log(`[indexer] leaf=${leafIndex} root=${newRoot}`);
+    indexerLogger.info("submit_root_ok", { leafIndex: leafIndex.toString(), root: newRoot });
   } catch (err) {
-    console.error("[indexer] submitRoot failed:", err);
+    indexerLogger.error("submit_root_failed", { error: String(err) });
   }
 
   // Advance cursor.
