@@ -2,14 +2,14 @@
 pragma solidity ^0.8.24;
 
 import {Script, console2} from "forge-std/Script.sol";
-import {CNGNRailsCommitments} from "../src/CNGNRailsCommitments.sol";
+import {InvipayCommitments} from "../src/InvipayCommitments.sol";
 import {DevelopmentVerifier} from "../src/DevelopmentVerifier.sol";
 import {CommitmentRegistry} from "../src/CommitmentRegistry.sol";
 
-/// @notice Minimal mock cNGN for testnet use only.
-contract MockCNGNDeploy {
-    string  public name     = "Mock cNGN";
-    string  public symbol   = "cNGN";
+/// @notice Minimal mock ERC-20 for Invipay testnet use only.
+contract MockInvipayToken {
+    string  public name     = "Mock Invipay";
+    string  public symbol   = "INVIPAY";
     uint8   public decimals = 18;
     mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
@@ -56,7 +56,7 @@ contract MockCNGNDeploy {
 /// Required env vars (set in .env):
 ///   PRIVATE_KEY          — deployer private key (no 0x prefix)
 ///   ORACLE_ADDRESS       — address of the indexer oracle wallet
-///   MINT_RECIPIENT       — address to receive initial mock cNGN tokens (optional)
+///   MINT_RECIPIENT       — address to receive initial mock Invipay tokens (optional)
 ///
 /// After deployment:
 ///   1. Record all contract addresses in deployments/base-sepolia.json
@@ -77,14 +77,14 @@ contract DeployScript is Script {
 
         vm.startBroadcast(pk);
 
-        // 1. Mock cNGN (testnet only — replace with real cNGN on mainnet).
-        MockCNGNDeploy mockCNGN = new MockCNGNDeploy();
-        console2.log("MockCNGN:             ", address(mockCNGN));
+        // 1. Mock settlement token (testnet only — replace with production token on mainnet).
+        MockInvipayToken mockToken = new MockInvipayToken();
+        console2.log("MockInvipayToken:     ", address(mockToken));
 
-        // Mint 10_000_000 cNGN to the specified recipient for end-to-end testing.
+        // Mint 10_000_000 tokens to the specified recipient for end-to-end testing.
         if (mintRecipient != address(0)) {
-            mockCNGN.mint(mintRecipient, 10_000_000 * 1e18);
-            console2.log("Minted 10M cNGN to:  ", mintRecipient);
+            mockToken.mint(mintRecipient, 10_000_000 * 1e18);
+            console2.log("Minted 10M tokens to:", mintRecipient);
         }
 
         // 2. Development verifiers (Phase 0–1 only — always returns true).
@@ -94,13 +94,13 @@ contract DeployScript is Script {
         console2.log("CreditVerifier:       ", address(creditVerifier));
 
         // 3. Unified commitments contract.
-        CNGNRailsCommitments rails = new CNGNRailsCommitments(
-            address(mockCNGN),
+        InvipayCommitments rails = new InvipayCommitments(
+            address(mockToken),
             address(receiptVerifier),
             address(creditVerifier),
             oracle
         );
-        console2.log("CNGNRailsCommitments: ", address(rails));
+        console2.log("InvipayCommitments:   ", address(rails));
         console2.log("Oracle:               ", oracle);
 
         // 4. Legacy CommitmentRegistry (Phase 0 only — kept for test compatibility).
@@ -113,7 +113,7 @@ contract DeployScript is Script {
         console2.log("\n--- deployment summary ---");
         console2.log("{");
         console2.log("  \"network\": \"base-sepolia\",");
-        console2.log("  \"mockCNGN\":              \"%s\",", address(mockCNGN));
+        console2.log("  \"mockInvipayToken\":      \"%s\",", address(mockToken));
         console2.log("  \"receiptVerifier\":       \"%s\",", address(receiptVerifier));
         console2.log("  \"creditVerifier\":        \"%s\",", address(creditVerifier));
         console2.log("  \"rails\":                 \"%s\",", address(rails));
