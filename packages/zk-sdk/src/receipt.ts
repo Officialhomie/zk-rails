@@ -1,5 +1,5 @@
 /**
- * Witness inputs for `packages/circuits/commitrail_circuits` (Pedersen commitment).
+ * Witness inputs for `packages/circuits/invipay_circuits` (Pedersen commitment).
  * Field elements are decimal strings or bigints compatible with Noir `Field`.
  */
 export type ReceiptWitness = {
