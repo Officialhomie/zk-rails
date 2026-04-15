@@ -1,5 +1,5 @@
 {
-  "name": "@commitrail/api",
+  "name": "@invipay/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,13 +11,22 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@commitrail/offramp": "workspace:*",
-    "@commitrail/shared": "workspace:*",
     "@hono/node-server": "^1.13.7",
+    "@invipay/indexer": "workspace:^",
+    "@invipay/offramp": "workspace:*",
+    "@invipay/shared": "workspace:*",
     "hono": "^4.6.14",
-    "viem": "^2.21.54"
+    "pdfkit": "^0.18.0",
+    "pg": "^8.13.0",
+    "qrcode": "^1.5.4",
+    "uuid": "^13.0.0",
+    "viem": "^2.21.54",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/pdfkit": "^0.17.5",
+    "@types/pg": "^8.11.10",
+    "@types/qrcode": "^1.5.6",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
