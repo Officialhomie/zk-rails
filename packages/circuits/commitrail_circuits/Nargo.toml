@@ -1,6 +1,0 @@
-[package]
-name = "commitrail_circuits"
-type = "bin"
-compiler_version = "1.0.0-beta.2"
-
-[dependencies]
