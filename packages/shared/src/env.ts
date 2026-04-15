@@ -6,7 +6,12 @@ export const serviceEnvSchema = z.object({
   DATABASE_URL: z.string().url().optional(),
   RPC_URL: z.string().url().optional(),
   CHAIN_ID: z.coerce.number().optional(),
-  COMMITMENT_REGISTRY_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional()
+  COMMITMENT_REGISTRY_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
+  PAYCREST_API_KEY: z.string().min(1).optional(),
+  PAYCREST_WEBHOOK_SECRET: z.string().min(1).optional(),
+  CNGN_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
+  HMAC_SECRET: z.string().min(1).optional(),
+  RAILS_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional()
 });
 
 export type ServiceEnv = z.infer<typeof serviceEnvSchema>;
