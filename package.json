@@ -1,6 +1,15 @@
 {
-  "name": "commitrail",
+  "name": "invipay",
   "private": true,
+  "description": "Invipay — private settlement and verifiable trust for African SMEs.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/invipay/invipay.git"
+  },
+  "bugs": {
+    "url": "https://github.com/invipay/invipay/issues"
+  },
+  "homepage": "https://github.com/invipay/invipay#readme",
   "packageManager": "pnpm@9.15.4",
   "scripts": {
     "build": "turbo run build",
