@@ -1,4 +1,4 @@
-import { parseServiceEnv } from "@commitrail/shared";
+import { parseServiceEnv } from "@invipay/shared";
 
 const env = parseServiceEnv(process.env);
 
