@@ -1,5 +1,5 @@
 # =============================================================================
-# cNGN Rails — root Makefile
+# Invipay — root Makefile
 # =============================================================================
 #
 # Targets:
@@ -10,11 +10,12 @@
 #   make test-parity      — Poseidon parity canary (requires --ffi + circomlibjs)
 #   make gas-report       — forge test --gas-report → GAS_COSTS.md
 #   make deploy-sepolia   — deploy contracts to Base Sepolia
+#   make deploy-mainnet   — deploy InvipayCommitments to Base mainnet (production verifiers only)
 #   make prove-receipt    — generate a receipt proof for a given leaf index
 #   make prove-credit     — generate a credit attestation proof
 
 .PHONY: build test test-contracts test-circuits test-parity gas-report \
-        deploy-sepolia prove-receipt prove-credit install-deps
+        deploy-sepolia deploy-mainnet prove-receipt prove-credit install-deps
 
 # ---------------------------------------------------------------------------
 # Environment
@@ -25,7 +26,7 @@
 export
 
 BASE_SEPOLIA_RPC ?= https://sepolia.base.org
-CIRCUIT_RECEIPT  := packages/circuits/commitrail_circuits
+CIRCUIT_RECEIPT  := packages/circuits/invipay_circuits
 CIRCUIT_CREDIT   := packages/circuits/credit_batch
 CONTRACTS        := packages/contracts
 
@@ -47,7 +48,7 @@ test-contracts:
 	cd $(CONTRACTS) && forge test -vvv
 
 test-circuits:
-	@echo "=== Circuit: commitrail_circuits ==="
+	@echo "=== Circuit: invipay_circuits ==="
 	cd $(CIRCUIT_RECEIPT) && nargo test
 	@echo "=== Circuit: credit_batch ==="
 	cd $(CIRCUIT_CREDIT)  && nargo test
@@ -74,6 +75,20 @@ deploy-sepolia:
 	@echo "=== Deploying to Base Sepolia ==="
 	cd $(CONTRACTS) && forge script script/Deploy.s.sol \
 		--rpc-url $(BASE_SEPOLIA_RPC) \
+		--private-key $(PRIVATE_KEY) \
+		--broadcast \
+		$(if $(BASESCAN_API_KEY),--verify --etherscan-api-key $(BASESCAN_API_KEY),) \
+		-vvvv
+
+# Base mainnet — requires production verifiers (not DevelopmentVerifier).
+# Env: PRIVATE_KEY, ORACLE_ADDRESS, RECEIPT_VERIFIER_ADDRESS, CREDIT_VERIFIER_ADDRESS
+# Optional: CNGN_ADDRESS (defaults to canonical Base cNGN)
+BASE_MAINNET_RPC ?= https://mainnet.base.org
+
+deploy-mainnet:
+	@echo "=== Deploying InvipayCommitments to Base mainnet ==="
+	cd $(CONTRACTS) && forge script script/DeployMainnet.s.sol \
+		--rpc-url $(BASE_MAINNET_RPC) \
 		--private-key $(PRIVATE_KEY) \
 		--broadcast \
 		$(if $(BASESCAN_API_KEY),--verify --etherscan-api-key $(BASESCAN_API_KEY),) \
