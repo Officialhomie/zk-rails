@@ -1,5 +1,5 @@
 {
-  "name": "@commitrail/circuits",
+  "name": "@invipay/circuits",
   "private": true,
   "scripts": {
     "test": "bash ./scripts/test.sh",
