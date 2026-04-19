@@ -60,7 +60,7 @@ contract MockInvipayToken {
 ///
 /// After deployment:
 ///   1. Record all contract addresses in deployments/base-sepolia.json
-///   2. Set COMMITMENT_REGISTRY_ADDRESS and RAILS_ADDRESS in apps/api/.env
+///   2. Set COMMITMENT_REGISTRY_ADDRESS and INVIPAY_COMMITMENTS_ADDRESS in apps/api/.env
 ///   3. Fund the oracle wallet with Base Sepolia ETH for gas
 ///   4. Start the indexer — it will call submitRoot after the first recordPayment
 contract DeployScript is Script {
@@ -94,13 +94,13 @@ contract DeployScript is Script {
         console2.log("CreditVerifier:       ", address(creditVerifier));
 
         // 3. Unified commitments contract.
-        InvipayCommitments rails = new InvipayCommitments(
+        InvipayCommitments invipay = new InvipayCommitments(
             address(mockToken),
             address(receiptVerifier),
             address(creditVerifier),
             oracle
         );
-        console2.log("InvipayCommitments:   ", address(rails));
+        console2.log("InvipayCommitments:   ", address(invipay));
         console2.log("Oracle:               ", oracle);
 
         // 4. Legacy CommitmentRegistry (Phase 0 only — kept for test compatibility).
@@ -116,7 +116,7 @@ contract DeployScript is Script {
         console2.log("  \"mockInvipayToken\":      \"%s\",", address(mockToken));
         console2.log("  \"receiptVerifier\":       \"%s\",", address(receiptVerifier));
         console2.log("  \"creditVerifier\":        \"%s\",", address(creditVerifier));
-        console2.log("  \"rails\":                 \"%s\",", address(rails));
+        console2.log("  \"invipayCommitments\":    \"%s\",", address(invipay));
         console2.log("  \"commitmentRegistry\":    \"%s\"",  address(registry));
         console2.log("}");
     }

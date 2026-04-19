@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 import { createPublicClient, http, type Hex } from "viem";
 import { base, baseSepolia } from "viem/chains";
 import type { OfframpRouter } from "@invipay/offramp";
-import { erc20DecimalsAbi } from "./railsAbi.js";
+import { erc20DecimalsAbi } from "./invipayCommitmentsAbi.js";
 
 const PAYCREST_CACHE_MS = 15_000;
 const PAYCREST_STALE_AFTER_MS = 10_000;

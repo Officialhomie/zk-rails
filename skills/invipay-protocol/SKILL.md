@@ -1,6 +1,6 @@
 ---
 name: invipay-protocol
-description: Solidity, Base, and key-handling conventions for Invipay — safety rails for contracts, agents, and integrations.
+description: Solidity, Base, and key-handling conventions for Invipay — guardrails for contracts, agents, and integrations.
 ---
 
 # Protocol and safety conventions

@@ -4,7 +4,7 @@ import { initiateRefundForCorrelation } from "./payments.js";
 import type { Hex } from "viem";
 
 export type RefundCronConfig = {
-  railsAddress: Hex;
+  invipayCommitmentsAddress: Hex;
   rpcUrl: string;
   chainId: number;
   refundPrivateKey?: Hex;
@@ -38,7 +38,7 @@ export function startStuckPaymentCron(
           for (const p of failedOld) {
             try {
               const r = await initiateRefundForCorrelation(db, p.correlation_id, {
-                railsAddress: refundCfg.railsAddress,
+                invipayCommitmentsAddress: refundCfg.invipayCommitmentsAddress,
                 rpcUrl: refundCfg.rpcUrl,
                 chainId: refundCfg.chainId,
                 refundPrivateKey: refundCfg.refundPrivateKey

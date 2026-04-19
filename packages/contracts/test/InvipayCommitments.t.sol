@@ -45,7 +45,7 @@ contract MockCNGNv2 {
 contract InvipayCommitmentsTest is Test {
     MockCNGNv2              internal token;
     DevelopmentVerifier     internal devVerifier;
-    InvipayCommitments    internal rails;
+    InvipayCommitments    internal invipay;
 
     address internal sender    = makeAddr("sender");
     address internal recipient = makeAddr("recipient");
@@ -62,7 +62,7 @@ contract InvipayCommitmentsTest is Test {
     function setUp() public {
         token      = new MockCNGNv2();
         devVerifier = new DevelopmentVerifier();
-        rails      = new InvipayCommitments(
+        invipay      = new InvipayCommitments(
             address(token),
             address(devVerifier), // receiptVerifier
             address(devVerifier), // creditVerifier
@@ -71,7 +71,7 @@ contract InvipayCommitmentsTest is Test {
 
         token.mint(sender, AMOUNT * 100);
         vm.prank(sender);
-        token.approve(address(rails), type(uint256).max);
+        token.approve(address(invipay), type(uint256).max);
     }
 
     // -----------------------------------------------------------------------
@@ -80,12 +80,12 @@ contract InvipayCommitmentsTest is Test {
 
     function _submitRoot(bytes32 root) internal {
         vm.prank(oracle);
-        rails.submitRoot(root);
+        invipay.submitRoot(root);
     }
 
     function _record(bytes32 commitment) internal returns (uint256) {
         vm.prank(sender);
-        return rails.recordPayment(recipient, AMOUNT, commitment, address(0));
+        return invipay.recordPayment(recipient, AMOUNT, commitment, address(0));
     }
 
     function _settleArgs(bytes32 root) internal pure returns (bytes32[] memory) {
@@ -103,32 +103,32 @@ contract InvipayCommitmentsTest is Test {
         uint256 senderBefore = token.balanceOf(sender);
 
         vm.prank(sender);
-        uint256 idx = rails.recordPayment(recipient, AMOUNT, COMMITMENT, address(0));
+        uint256 idx = invipay.recordPayment(recipient, AMOUNT, COMMITMENT, address(0));
 
         assertEq(idx, 0);
-        assertEq(rails.nextLeafIndex(), 1);
-        assertEq(token.balanceOf(address(rails)), AMOUNT);
+        assertEq(invipay.nextLeafIndex(), 1);
+        assertEq(token.balanceOf(address(invipay)), AMOUNT);
         assertEq(token.balanceOf(sender), senderBefore - AMOUNT);
-        assertEq(rails.leaves(0), COMMITMENT);
+        assertEq(invipay.leaves(0), COMMITMENT);
     }
 
     function test_recordPayment_reverts_on_zero_amount() public {
         vm.prank(sender);
         vm.expectRevert(InvipayCommitments.ZeroAmount.selector);
-        rails.recordPayment(recipient, 0, COMMITMENT, address(0));
+        invipay.recordPayment(recipient, 0, COMMITMENT, address(0));
     }
 
     function test_recordPayment_increments_leaf_index() public {
         _record(keccak256("c1"));
         _record(keccak256("c2"));
         _record(keccak256("c3"));
-        assertEq(rails.nextLeafIndex(), 3);
+        assertEq(invipay.nextLeafIndex(), 3);
     }
 
     function test_recordPayment_stores_offramp_target() public {
         vm.prank(sender);
-        uint256 idx = rails.recordPayment(recipient, AMOUNT, COMMITMENT, offramp);
-        (,,,address stored,) = rails.payments(idx);
+        uint256 idx = invipay.recordPayment(recipient, AMOUNT, COMMITMENT, offramp);
+        (,,,address stored,) = invipay.payments(idx);
         assertEq(stored, offramp);
     }
 
@@ -139,7 +139,7 @@ contract InvipayCommitmentsTest is Test {
     function test_submitRoot_rejects_non_oracle() public {
         vm.prank(makeAddr("hacker"));
         vm.expectRevert(InvipayCommitments.NotOracle.selector);
-        rails.submitRoot(keccak256("bad"));
+        invipay.submitRoot(keccak256("bad"));
     }
 
     function test_submitRoot_advances_ring_index() public {
@@ -148,16 +148,16 @@ contract InvipayCommitmentsTest is Test {
         _submitRoot(r1);
         _submitRoot(r2);
 
-        assertTrue(rails.isKnownRoot(r1));
-        assertTrue(rails.isKnownRoot(r2));
-        assertEq(rails.currentRoot(), r2);
+        assertTrue(invipay.isKnownRoot(r1));
+        assertTrue(invipay.isKnownRoot(r2));
+        assertEq(invipay.currentRoot(), r2);
     }
 
     function test_currentRoot_returns_latest() public {
         _submitRoot(keccak256("r1"));
         bytes32 r2 = keccak256("r2");
         _submitRoot(r2);
-        assertEq(rails.currentRoot(), r2);
+        assertEq(invipay.currentRoot(), r2);
     }
 
     // -----------------------------------------------------------------------
@@ -181,22 +181,22 @@ contract InvipayCommitmentsTest is Test {
         bytes32 root30 = submittedRoots[29]; // 30th submitted, should still be known
 
         // Root #1 is evicted after 31 submissions (ring buffer wraps, overwrites slot 0).
-        assertFalse(rails.isKnownRoot(root1), "root1 should be evicted");
+        assertFalse(invipay.isKnownRoot(root1), "root1 should be evicted");
 
         // Root #30 is still in the buffer.
-        assertTrue(rails.isKnownRoot(root30), "root30 should still be known");
+        assertTrue(invipay.isKnownRoot(root30), "root30 should still be known");
 
         // Proof using evicted root → revert.
         bytes32 n1 = keccak256("nullifier-evicted");
         vm.expectRevert(abi.encodeWithSelector(InvipayCommitments.UnknownRoot.selector, root1));
-        rails.verifyReceipt(0, n1, hex"", _settleArgs(root1));
+        invipay.verifyReceipt(0, n1, hex"", _settleArgs(root1));
 
         // Record a second payment so we can settle with root30.
         _record(keccak256("preimage-2"));
 
         // Proof using root30 → succeeds.
         bytes32 n30 = keccak256("nullifier-30");
-        rails.verifyReceipt(1, n30, hex"", _settleArgs(root30));
+        invipay.verifyReceipt(1, n30, hex"", _settleArgs(root30));
         assertEq(token.balanceOf(recipient), AMOUNT);
     }
 
@@ -210,21 +210,21 @@ contract InvipayCommitmentsTest is Test {
         _submitRoot(root);
 
         bytes32 nullifier = keccak256("nullifier-a");
-        rails.verifyReceipt(idx, nullifier, hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx, nullifier, hex"", _settleArgs(root));
 
         assertEq(token.balanceOf(recipient), AMOUNT);
-        assertEq(token.balanceOf(address(rails)), 0);
-        assertTrue(rails.nullifiers(nullifier));
+        assertEq(token.balanceOf(address(invipay)), 0);
+        assertTrue(invipay.nullifiers(nullifier));
     }
 
     function test_verifyReceipt_routes_to_offramp() public {
         vm.prank(sender);
-        uint256 idx = rails.recordPayment(recipient, AMOUNT, COMMITMENT, offramp);
+        uint256 idx = invipay.recordPayment(recipient, AMOUNT, COMMITMENT, offramp);
 
         bytes32 root = keccak256("root");
         _submitRoot(root);
 
-        rails.verifyReceipt(idx, keccak256("n"), hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx, keccak256("n"), hex"", _settleArgs(root));
 
         assertEq(token.balanceOf(offramp), AMOUNT);
         assertEq(token.balanceOf(recipient), 0);
@@ -235,7 +235,7 @@ contract InvipayCommitmentsTest is Test {
         bytes32 badRoot = keccak256("unknown");
 
         vm.expectRevert(abi.encodeWithSelector(InvipayCommitments.UnknownRoot.selector, badRoot));
-        rails.verifyReceipt(idx, keccak256("n"), hex"", _settleArgs(badRoot));
+        invipay.verifyReceipt(idx, keccak256("n"), hex"", _settleArgs(badRoot));
     }
 
     function test_verifyReceipt_reverts_nullifier_reuse() public {
@@ -244,12 +244,12 @@ contract InvipayCommitmentsTest is Test {
         _submitRoot(root);
 
         bytes32 nullifier = keccak256("reused");
-        rails.verifyReceipt(idx1, nullifier, hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx1, nullifier, hex"", _settleArgs(root));
 
         // Second payment, same nullifier → revert.
         uint256 idx2 = _record(keccak256("c2"));
         vm.expectRevert(abi.encodeWithSelector(InvipayCommitments.NullifierUsed.selector, nullifier));
-        rails.verifyReceipt(idx2, nullifier, hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx2, nullifier, hex"", _settleArgs(root));
     }
 
     function test_verifyReceipt_reverts_on_already_settled() public {
@@ -257,10 +257,10 @@ contract InvipayCommitmentsTest is Test {
         bytes32 root = keccak256("root");
         _submitRoot(root);
 
-        rails.verifyReceipt(idx, keccak256("n1"), hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx, keccak256("n1"), hex"", _settleArgs(root));
 
         vm.expectRevert(abi.encodeWithSelector(InvipayCommitments.NotPending.selector, idx));
-        rails.verifyReceipt(idx, keccak256("n2"), hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx, keccak256("n2"), hex"", _settleArgs(root));
     }
 
     // -----------------------------------------------------------------------
@@ -275,8 +275,8 @@ contract InvipayCommitmentsTest is Test {
         pub[0] = root;
 
         bytes32 nullifier = keccak256("attestation-nullifier");
-        rails.consumeAttestation(nullifier, hex"", pub);
-        assertTrue(rails.nullifiers(nullifier));
+        invipay.consumeAttestation(nullifier, hex"", pub);
+        assertTrue(invipay.nullifiers(nullifier));
     }
 
     function test_consumeAttestation_reverts_nullifier_reuse() public {
@@ -287,10 +287,10 @@ contract InvipayCommitmentsTest is Test {
         pub[0] = root;
 
         bytes32 nullifier = keccak256("attest-n");
-        rails.consumeAttestation(nullifier, hex"", pub);
+        invipay.consumeAttestation(nullifier, hex"", pub);
 
         vm.expectRevert(abi.encodeWithSelector(InvipayCommitments.NullifierUsed.selector, nullifier));
-        rails.consumeAttestation(nullifier, hex"", pub);
+        invipay.consumeAttestation(nullifier, hex"", pub);
     }
 
     function test_consumeAttestation_reverts_unknown_root() public {
@@ -300,7 +300,7 @@ contract InvipayCommitmentsTest is Test {
         vm.expectRevert(abi.encodeWithSelector(
             InvipayCommitments.UnknownRoot.selector, pub[0]
         ));
-        rails.consumeAttestation(keccak256("n"), hex"", pub);
+        invipay.consumeAttestation(keccak256("n"), hex"", pub);
     }
 
     // -----------------------------------------------------------------------
@@ -312,28 +312,28 @@ contract InvipayCommitmentsTest is Test {
         uint256 idx = _record(COMMITMENT);
 
         vm.prank(sender);
-        rails.cancelPayment(idx);
+        invipay.cancelPayment(idx);
 
         assertEq(token.balanceOf(sender), senderBefore);
-        assertEq(token.balanceOf(address(rails)), 0);
+        assertEq(token.balanceOf(address(invipay)), 0);
     }
 
     function test_cancelPayment_reverts_if_not_sender() public {
         uint256 idx = _record(COMMITMENT);
         vm.prank(makeAddr("outsider"));
         vm.expectRevert(abi.encodeWithSelector(InvipayCommitments.NotSender.selector, idx));
-        rails.cancelPayment(idx);
+        invipay.cancelPayment(idx);
     }
 
     function test_cancelPayment_reverts_after_settlement() public {
         uint256 idx = _record(COMMITMENT);
         bytes32 root = keccak256("root");
         _submitRoot(root);
-        rails.verifyReceipt(idx, keccak256("n"), hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx, keccak256("n"), hex"", _settleArgs(root));
 
         vm.prank(sender);
         vm.expectRevert(abi.encodeWithSelector(InvipayCommitments.NotPending.selector, idx));
-        rails.cancelPayment(idx);
+        invipay.cancelPayment(idx);
     }
 
     // -----------------------------------------------------------------------
@@ -344,27 +344,27 @@ contract InvipayCommitmentsTest is Test {
         address outsider = makeAddr("outsider");
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, outsider));
-        rails.setReceiptVerifier(address(0x1));
+        invipay.setReceiptVerifier(address(0x1));
     }
 
     function test_setCreditVerifier_reverts_for_non_owner() public {
         address outsider = makeAddr("outsider2");
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, outsider));
-        rails.setCreditVerifier(address(0x2));
+        invipay.setCreditVerifier(address(0x2));
     }
 
     function test_setRootOracle_reverts_for_non_owner() public {
         address outsider = makeAddr("outsider3");
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, outsider));
-        rails.setRootOracle(address(0x3));
+        invipay.setRootOracle(address(0x3));
     }
 
     function test_setReceiptVerifier_owner_succeeds() public {
         DevelopmentVerifier v2 = new DevelopmentVerifier();
-        rails.setReceiptVerifier(address(v2));
-        assertEq(address(rails.receiptVerifier()), address(v2));
+        invipay.setReceiptVerifier(address(v2));
+        assertEq(address(invipay.receiptVerifier()), address(v2));
     }
 
     // -----------------------------------------------------------------------
@@ -376,13 +376,13 @@ contract InvipayCommitmentsTest is Test {
         token.mint(sender, amount);
 
         vm.prank(sender);
-        uint256 idx = rails.recordPayment(recipient, amount, commitment, address(0));
+        uint256 idx = invipay.recordPayment(recipient, amount, commitment, address(0));
 
         bytes32 root = keccak256(abi.encode("fuzz-root", commitment));
         _submitRoot(root);
 
         bytes32 nullifier = keccak256(abi.encode("fuzz-n", commitment, amount));
-        rails.verifyReceipt(idx, nullifier, hex"", _settleArgs(root));
+        invipay.verifyReceipt(idx, nullifier, hex"", _settleArgs(root));
 
         assertEq(token.balanceOf(recipient), amount);
     }

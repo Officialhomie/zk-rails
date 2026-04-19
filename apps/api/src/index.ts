@@ -13,7 +13,7 @@ import {
 } from "@invipay/offramp";
 import { parseServiceEnv, getChainConfig, CHAIN_ID_BASE_SEPOLIA } from "@invipay/shared";
 import { readNextCommitmentId } from "./registry.js";
-import { erc20DecimalsAbi } from "./railsAbi.js";
+import { erc20DecimalsAbi } from "./invipayCommitmentsAbi.js";
 import { PaymentDb } from "./db.js";
 import { requestMiddleware, type ApiVariables } from "./middleware.js";
 import { rootLogger } from "./logger.js";
@@ -50,8 +50,9 @@ const offrampRouter = buildRouter();
 const dbUrl = process.env.DATABASE_URL;
 const paymentDb = dbUrl ? new PaymentDb(dbUrl) : null;
 
-const railsAddress = process.env.RAILS_ADDRESS as Hex | undefined;
-const offrampTarget = (process.env.OFFRAMP_ROUTER_ADDRESS as Hex | undefined) ?? railsAddress;
+const invipayCommitmentsAddress = process.env.INVIPAY_COMMITMENTS_ADDRESS as Hex | undefined;
+const offrampTarget =
+  (process.env.OFFRAMP_ROUTER_ADDRESS as Hex | undefined) ?? invipayCommitmentsAddress;
 const hmacSecret = process.env.HMAC_SECRET?.trim() ?? "";
 const apiPublicUrl = process.env.API_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 8787}`;
 const internalSecret = process.env.INTERNAL_OFFRAMP_SECRET?.trim() ?? "";
@@ -146,7 +147,9 @@ app.get("/offramp/quote", async (c) => {
 
 app.post("/payments/initiate", async (c) => {
   if (!paymentDb) return c.json(fail("NO_DATABASE", "DATABASE_URL required"), 503);
-  if (!railsAddress || !offrampTarget) return c.json(fail("NO_RAILS", "RAILS_ADDRESS required"), 503);
+  if (!invipayCommitmentsAddress || !offrampTarget) {
+    return c.json(fail("NO_INVIPAY_COMMITMENTS", "INVIPAY_COMMITMENTS_ADDRESS required"), 503);
+  }
 
   const idemHeader = c.req.header("Idempotency-Key") ?? c.req.header("idempotency-key");
 
@@ -170,7 +173,7 @@ app.post("/payments/initiate", async (c) => {
     const out = await initiatePayment(
       paymentDb,
       offrampRouter,
-      railsAddress,
+      invipayCommitmentsAddress,
       offrampTarget,
       hmacSecret,
       {
@@ -296,13 +299,15 @@ app.post("/internal/refund/:correlationId", async (c) => {
   if (!internalSecret) return c.json(fail("NO_INTERNAL_SECRET", "INTERNAL_OFFRAMP_SECRET not configured"), 503);
   if (!verifyInternalSecret(c)) return c.json(fail("UNAUTHORIZED", "Unauthorized"), 401);
   if (!paymentDb) return c.json(fail("NO_DATABASE", "DATABASE_URL required"), 503);
-  if (!railsAddress) return c.json(fail("NO_RAILS", "RAILS_ADDRESS required"), 503);
+  if (!invipayCommitmentsAddress) {
+    return c.json(fail("NO_INVIPAY_COMMITMENTS", "INVIPAY_COMMITMENTS_ADDRESS required"), 503);
+  }
   const rpc = process.env.RPC_URL;
   if (!rpc) return c.json(fail("NO_RPC", "RPC_URL required"), 503);
   const correlationId = c.req.param("correlationId");
   try {
     const r = await initiateRefundForCorrelation(paymentDb, correlationId, {
-      railsAddress,
+      invipayCommitmentsAddress,
       rpcUrl: rpc,
       chainId,
       refundPrivateKey
@@ -400,9 +405,9 @@ async function bootstrap(): Promise<void> {
   if (paymentDb) {
     await paymentDb.migrate();
     const refundCfg =
-      railsAddress && rpcUrl
+      invipayCommitmentsAddress && rpcUrl
         ? {
-            railsAddress,
+            invipayCommitmentsAddress,
             rpcUrl,
             chainId,
             refundPrivateKey

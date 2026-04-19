@@ -4,12 +4,12 @@
   "description": "Invipay — private settlement and verifiable trust for African SMEs.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/invipay/invipay.git"
+    "url": "https://github.com/Officialhomie/invipay-core.git"
   },
   "bugs": {
-    "url": "https://github.com/invipay/invipay/issues"
+    "url": "https://github.com/Officialhomie/invipay-core/issues"
   },
-  "homepage": "https://github.com/invipay/invipay#readme",
+  "homepage": "https://github.com/Officialhomie/invipay-core#readme",
   "packageManager": "pnpm@9.15.4",
   "scripts": {
     "build": "turbo run build",

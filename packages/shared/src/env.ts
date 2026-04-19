@@ -11,7 +11,7 @@ export const serviceEnvSchema = z.object({
   PAYCREST_WEBHOOK_SECRET: z.string().min(1).optional(),
   CNGN_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
   HMAC_SECRET: z.string().min(1).optional(),
-  RAILS_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional()
+  INVIPAY_COMMITMENTS_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional()
 });
 
 export type ServiceEnv = z.infer<typeof serviceEnvSchema>;

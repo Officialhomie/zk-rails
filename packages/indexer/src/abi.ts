@@ -1,5 +1,5 @@
 /** Minimal ABI for InvipayCommitments (indexer oracle). */
-export const railsAbi = [
+export const invipayCommitmentsAbi = [
   {
     type: "function",
     name: "submitRoot",

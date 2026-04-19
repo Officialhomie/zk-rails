@@ -30,8 +30,8 @@ contract DeployMainnetScript is Script {
 
         vm.startBroadcast(pk);
 
-        InvipayCommitments rails = new InvipayCommitments(cngn, receiptVerifier, creditVerifier, oracle);
-        console2.log("InvipayCommitments:", address(rails));
+        InvipayCommitments invipay = new InvipayCommitments(cngn, receiptVerifier, creditVerifier, oracle);
+        console2.log("InvipayCommitments:", address(invipay));
         console2.log("cNGN token:        ", cngn);
         console2.log("Oracle:           ", oracle);
 
@@ -46,7 +46,7 @@ contract DeployMainnetScript is Script {
         console2.log('  "cNGN": "%s",', cngn);
         console2.log('  "receiptVerifier": "%s",', receiptVerifier);
         console2.log('  "creditVerifier": "%s",', creditVerifier);
-        console2.log('  "rails": "%s",', address(rails));
+        console2.log('  "invipayCommitments": "%s",', address(invipay));
         console2.log('  "oracle": "%s",', oracle);
         console2.log('  "cngnDecimals": %s', decimals);
         console2.log("}");

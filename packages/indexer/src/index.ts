@@ -12,7 +12,7 @@
  * Environment variables (see .env.example):
  *   RPC_URL_WS              — Base Sepolia WebSocket RPC
  *   RPC_URL_HTTP            — Base Sepolia HTTP RPC for write calls
- *   RAILS_ADDRESS           — InvipayCommitments contract address
+ *   INVIPAY_COMMITMENTS_ADDRESS — InvipayCommitments contract address
  *   DATABASE_URL            — Postgres connection string
  *   ORACLE_PRIVATE_KEY      — Private key of the oracle wallet (calls submitRoot)
  *   PREIMAGE_ENCRYPTION_KEY — 32-byte hex key for encrypting preimages
@@ -38,7 +38,7 @@ import { baseSepolia } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
-import { railsAbi }           from "./abi.js";
+import { invipayCommitmentsAbi } from "./abi.js";
 import { IndexerDb }          from "./db.js";
 import { indexerLogger }      from "./logger.js";
 import { PoseidonMerkleTree } from "./merkle.js";
@@ -77,7 +77,7 @@ export type IndexerConfig = {
 // ---------------------------------------------------------------------------
 
 export async function startIndexer(): Promise<void> {
-  const RAILS_ADDRESS = requireEnv("RAILS_ADDRESS") as Hex;
+  const INVIPAY_COMMITMENTS_ADDRESS = requireEnv("INVIPAY_COMMITMENTS_ADDRESS") as Hex;
   const DB_URL        = requireEnv("DATABASE_URL");
   const ORACLE_KEY    = requireEnv("ORACLE_PRIVATE_KEY") as Hex;
   const ENC_KEY_HEX   = requireEnv("PREIMAGE_ENCRYPTION_KEY");
@@ -112,14 +112,14 @@ export async function startIndexer(): Promise<void> {
   indexerLogger.info("indexer_replay_start", { fromBlock: lastBlock.toString() });
 
   const historicLogs = await httpClient.getLogs({
-    address:   RAILS_ADDRESS,
+    address:   INVIPAY_COMMITMENTS_ADDRESS,
     event:     paymentRecordedEvent,
     fromBlock: lastBlock === 0n ? 0n : lastBlock,
     toBlock:   "latest",
   });
 
   for (const log of historicLogs) {
-    await _handleLog(log as LogEntry, tree, db, oracle, RAILS_ADDRESS, encKey);
+    await _handleLog(log as LogEntry, tree, db, oracle, INVIPAY_COMMITMENTS_ADDRESS, encKey);
   }
 
   indexerLogger.info("indexer_replay_done", { count: historicLogs.length });
@@ -129,11 +129,11 @@ export async function startIndexer(): Promise<void> {
   // -------------------------------------------------------------------------
 
   wsClient.watchEvent({
-    address: RAILS_ADDRESS,
+    address: INVIPAY_COMMITMENTS_ADDRESS,
     event:   paymentRecordedEvent,
     onLogs:  async (logs) => {
       for (const log of logs) {
-        await _handleLog(log as LogEntry, tree, db, oracle, RAILS_ADDRESS, encKey);
+        await _handleLog(log as LogEntry, tree, db, oracle, INVIPAY_COMMITMENTS_ADDRESS, encKey);
       }
     },
     onError: (err) => indexerLogger.error("watchEvent_error", { error: String(err) }),
@@ -198,7 +198,7 @@ async function _handleLog(
   tree:         PoseidonMerkleTree,
   db:           IndexerDb,
   oracle:       ReturnType<typeof createWalletClient>,
-  railsAddress: Hex,
+  invipayCommitmentsAddress: Hex,
   _encKey:      Uint8Array,
 ): Promise<void> {
   const { leafIndex, commitment, sender, recipient, amount, offrampTarget } = log.args ?? {};
@@ -264,8 +264,8 @@ async function _handleLog(
     await oracle.writeContract({
       chain:        baseSepolia,
       account:      oracle.account!,
-      address:      railsAddress,
-      abi:          railsAbi,
+      address:      invipayCommitmentsAddress,
+      abi:          invipayCommitmentsAbi,
       functionName: "submitRoot",
       args:         [newRoot],
     });
@@ -363,4 +363,4 @@ async function _readBody(req: IncomingMessage): Promise<string> {
 
 export { PoseidonMerkleTree }         from "./merkle.js";
 export { encryptPreimage, decryptPreimage, keyFromHex } from "./preimage.js";
-export { commitmentRegistryAbi, railsAbi } from "./abi.js";
+export { commitmentRegistryAbi, invipayCommitmentsAbi } from "./abi.js";

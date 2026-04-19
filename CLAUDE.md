@@ -70,7 +70,7 @@ Recipient (off-chain)
 
 - **CommitmentRegistry.sol** — append-only log; `registerCommitment(bytes32)` returns a monotonic ID. History is immutable; changes require a migration.
 - **PaymentEscrow.sol** — locks cNGN, registers commitment, settles on ZK receipt proof. Contains a nullifier set to prevent proof replay. `offrampTarget` field routes settled cNGN directly to `OfframpRouter` for atomic Naira payout. `setReceiptVerifier` swaps in the production Barretenberg verifier without redeploying escrow state.
-- **InvipayCommitments.sol** — Phase 1+ rails: `recordPayment`, ring-buffer roots, `verifyReceipt` / `consumeAttestation`. `setReceiptVerifier`, `setCreditVerifier`, and `setRootOracle` are **`Ownable2Step`-only** (deployer is initial owner).
+- **InvipayCommitments.sol** — Phase 1+ Invipay commitments contract: `recordPayment`, ring-buffer roots, `verifyReceipt` / `consumeAttestation`. `setReceiptVerifier`, `setCreditVerifier`, and `setRootOracle` are **`Ownable2Step`-only** (deployer is initial owner).
 - **IVerifier.sol** — pluggable interface; `verify(proof, publicInputs)`.
 - **DevelopmentVerifier.sol** — always returns `true`; Phase 0 only, never production.
 

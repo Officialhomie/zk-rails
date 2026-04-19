@@ -1,6 +1,6 @@
 # Invipay
 
-Private settlement and verifiable trust for African SMEs: **cNGN in, Naira out, proofs in the middle.** This monorepo combines Web2 merchant surfaces (API, PWA, WhatsApp), onchain commitment rails, Noir circuits, and (later) a bounded agent.
+Private settlement and verifiable trust for African SMEs: **cNGN in, Naira out, proofs in the middle.** This monorepo combines Web2 merchant surfaces (API, PWA, WhatsApp), the Invipay onchain commitment layer, Noir circuits, and (later) a bounded agent.
 
 ## Stack (locked for v0)
 

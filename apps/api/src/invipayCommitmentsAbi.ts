@@ -1,4 +1,4 @@
-export const railsAbi = [
+export const invipayCommitmentsAbi = [
   {
     type: "function",
     name: "recordPayment",

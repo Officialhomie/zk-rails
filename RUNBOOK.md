@@ -22,7 +22,7 @@ make test
 make deploy-sepolia
 
 # 4. Record the printed addresses in deployments/base-sepolia.json
-#    and update RAILS_ADDRESS in apps/api/.env and packages/indexer/.env
+#    and update INVIPAY_COMMITMENTS_ADDRESS in apps/api/.env and packages/indexer/.env
 
 # 5. Compile circuits and generate Barretenberg verifiers (Phase 1 gate)
 cd packages/circuits/invipay_circuits && nargo compile && nargo codegen-verifier
@@ -40,7 +40,7 @@ cd packages/indexer && node dist/index.js
 
 ```bash
 # 1. Record a payment on-chain (via the API or directly via cast)
-cast send $RAILS_ADDRESS \
+cast send $INVIPAY_COMMITMENTS_ADDRESS \
   "recordPayment(address,uint256,bytes32,address)" \
   $RECIPIENT $AMOUNT $COMMITMENT $OFFRAMP_TARGET \
   --rpc-url $BASE_SEPOLIA_RPC \
@@ -73,7 +73,7 @@ EOF
 cd packages/circuits/invipay_circuits && nargo prove
 
 # 6. Settle on-chain
-cast send $RAILS_ADDRESS \
+cast send $INVIPAY_COMMITMENTS_ADDRESS \
   "verifyReceipt(uint256,bytes32,bytes,bytes32[])" \
   0 $NULLIFIER $PROOF_BYTES "[$PUBLIC_INPUTS]" \
   --rpc-url $BASE_SEPOLIA_RPC \
@@ -90,7 +90,7 @@ cast send $RAILS_ADDRESS \
 cd packages/circuits/credit_batch && nargo prove
 
 # Submit on-chain:
-cast send $RAILS_ADDRESS \
+cast send $INVIPAY_COMMITMENTS_ADDRESS \
   "consumeAttestation(bytes32,bytes,bytes32[])" \
   $NULLIFIER $PROOF_BYTES "[$PUBLIC_INPUTS]" \
   --rpc-url $BASE_SEPOLIA_RPC --private-key $PROVER_KEY
@@ -113,7 +113,7 @@ cd packages/indexer && node dist/index.js
 # 4. Confirm replay: indexer logs "[indexer] replayed N historic event(s)"
 # 5. Confirm Merkle root is current:
 curl http://localhost:3001/health | jq .root
-cast call $RAILS_ADDRESS "currentRoot()" --rpc-url $BASE_SEPOLIA_RPC
+cast call $INVIPAY_COMMITMENTS_ADDRESS "currentRoot()" --rpc-url $BASE_SEPOLIA_RPC
 # Both must match.
 ```
 
@@ -148,10 +148,10 @@ node -e "const {randomBytes} = require('crypto'); console.log(randomBytes(32).to
 **Fix:**
 ```bash
 # Check the oracle address on-chain:
-cast call $RAILS_ADDRESS "rootOracle()" --rpc-url $BASE_SEPOLIA_RPC
+cast call $INVIPAY_COMMITMENTS_ADDRESS "rootOracle()" --rpc-url $BASE_SEPOLIA_RPC
 
 # If it's wrong, call setRootOracle (owner-only in production):
-cast send $RAILS_ADDRESS "setRootOracle(address)" $NEW_ORACLE \
+cast send $INVIPAY_COMMITMENTS_ADDRESS "setRootOracle(address)" $NEW_ORACLE \
   --private-key $DEPLOYER_KEY --rpc-url $BASE_SEPOLIA_RPC
 ```
 
@@ -188,8 +188,8 @@ the most recent root available at proof generation time.
 | `PAYCREST_API_KEY` | Paycrest `API-Key` header (omit to use stub offramp in dev) |
 | `PAYCREST_WEBHOOK_SECRET` | HMAC key for `X-Paycrest-Signature` on webhooks |
 | `HMAC_SECRET` | Signs payer instructions (`/payments/initiate` returns `hmac`) |
-| `RAILS_ADDRESS` | `InvipayCommitments` contract (calldata `to` for `recordPayment`) |
-| `OFFRAMP_ROUTER_ADDRESS` | Optional; defaults to `RAILS_ADDRESS` for `offrampTarget` in calldata |
+| `INVIPAY_COMMITMENTS_ADDRESS` | `InvipayCommitments` contract (calldata `to` for `recordPayment`) |
+| `OFFRAMP_ROUTER_ADDRESS` | Optional; defaults to `INVIPAY_COMMITMENTS_ADDRESS` for `offrampTarget` in calldata |
 | `CNGN_ADDRESS` | Token for `decimals()` health check and chain config (required on testnets) |
 | `INTERNAL_OFFRAMP_SECRET` | Shared secret for `POST /internal/trigger-offramp` |
 | `OFFRAMP_CALLBACK_URL` | Indexer POST target after `ONCHAIN_CONFIRMED` (e.g. `http://localhost:8787/internal/trigger-offramp`) |

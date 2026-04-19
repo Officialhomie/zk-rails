@@ -11,7 +11,7 @@ import {
   type PaymentDb
 } from "./db.js";
 import { signInstruction } from "./hmac.js";
-import { railsAbi } from "./railsAbi.js";
+import { invipayCommitmentsAbi } from "./invipayCommitmentsAbi.js";
 import { transitionPayment, InvalidTransitionError } from "./state-machine.js";
 
 export type InitiatePaymentInput = {
@@ -59,7 +59,7 @@ function buildInitiateResponseJson(out: InitiatePaymentResult): Record<string, u
 export async function initiatePayment(
   db: PaymentDb,
   router: OfframpRouter,
-  railsAddress: `0x${string}`,
+  invipayCommitmentsAddress: `0x${string}`,
   offrampTarget: `0x${string}`,
   hmacSecret: string,
   input: InitiatePaymentInput
@@ -128,7 +128,7 @@ export async function initiatePayment(
     }
 
     const data = encodeFunctionData({
-      abi: railsAbi,
+      abi: invipayCommitmentsAbi,
       functionName: "recordPayment",
       args: [input.recipientWallet, input.amountMinor, commitment as Hex, offrampTarget]
     });
@@ -145,7 +145,7 @@ export async function initiatePayment(
         feeMinor: quote.feeMinor,
         etaSeconds: quote.etaSeconds
       },
-      onchainInstruction: { to: railsAddress, data },
+      onchainInstruction: { to: invipayCommitmentsAddress, data },
       hmac,
       commitment,
       timestampSec
@@ -311,7 +311,7 @@ export async function initiateRefundForCorrelation(
   db: PaymentDb,
   correlationId: string,
   input: {
-    railsAddress: Hex;
+    invipayCommitmentsAddress: Hex;
     rpcUrl: string;
     chainId: number;
     refundPrivateKey?: Hex;
@@ -351,8 +351,8 @@ export async function initiateRefundForCorrelation(
 
   const hash = await wallet.writeContract({
     chain,
-    address: input.railsAddress,
-    abi: railsAbi,
+    address: input.invipayCommitmentsAddress,
+    abi: invipayCommitmentsAbi,
     functionName: "cancelPayment",
     args: [BigInt(pay.leaf_index)]
   });
